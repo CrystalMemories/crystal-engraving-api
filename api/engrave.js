@@ -1,10 +1,17 @@
-// /api/engrave.js — v5: AI engraving with sharp post-processing + proper file upload
+// /api/engrave.js — v6: v5 + faster engraving (1K output) and a longer time limit
+// Changes from v5:
+//   - nano-banana-pro renders at 1K instead of its 2K default: the builder's
+//     preview is 1200px wide, and 1K renders and downloads noticeably faster
+//   - the function may run up to 120s (Vercel's default can cut long AI runs off)
 // Deploy to: Vercel serverless function
 // Requires: npm install replicate sharp
 // Env vars: REPLICATE_API_TOKEN
 
 import Replicate from "replicate";
 import sharp from "sharp";
+
+// Allow long AI runs (Vercel Pro allows up to 300s, Hobby up to 60s)
+export const config = { maxDuration: 120 };
 
 const replicate = new Replicate({
   auth: process.env.REPLICATE_API_TOKEN,
@@ -209,6 +216,7 @@ export default async function handler(req, res) {
     const engraveOutput = await runWithRetry("google/nano-banana-pro", {
       image_input: [engraveImageUrl],
       prompt,
+      resolution: "1K",
     });
     const rawEngravingUrl = extractUrl(engraveOutput, "engraving");
     console.log("[engrave] AI engraving done:", rawEngravingUrl.substring(0, 80) + "...");
